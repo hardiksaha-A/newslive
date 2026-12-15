@@ -1,0 +1,57 @@
+name: Auto-fetch and publish news
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'   # every 3 hours; minute 17 avoids the busy top-of-hour queue
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # only for the keep-alive commit below
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false   # let a running deploy finish; the next one queues
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+
+      # Exits non-zero on bad/stale data, so the steps below are skipped and the last good site stays live.
+      - name: Fetch latest news and build the page
+        run: python3 fetch_news.py
+        env:
+          PYTHONUNBUFFERED: '1'
+
+      - name: Prepare site folder
+        run: mkdir -p site && cp index.html version.json site/
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v5
+
+      # GitHub disables scheduled workflows after 60 days without repo activity.
+      # This site changes without commits, so add one empty commit when the last is >45 days old.
+      - name: Keep schedule alive
+        if: github.event_name == 'schedule'
+        run: |
+          age=$(( $(date +%s) - $(git log -1 --format=%ct) ))
+          if [ "$age" -gt $((45*86400)) ]; then
+            git config user.name  "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "chore: keep scheduled workflow active"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
