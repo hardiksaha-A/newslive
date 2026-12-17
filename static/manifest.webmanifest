@@ -1,0 +1,16 @@
+{
+  "name": "NewsHub - All News in One Place",
+  "short_name": "NewsHub",
+  "description": "English and Hindi news from India and the world, refreshed every 3 hours.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b5cc9",
+  "theme_color": "#0b5cc9",
+  "lang": "en",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
